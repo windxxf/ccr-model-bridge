@@ -7,4 +7,18 @@
 
 > 凭据（WorkBuddy token、NVIDIA key、CCR key）不要提交，需在目标机器用 OAuth 面板 / 环境变量重新获取。
 
-Windows 电脑上让 AI 执行：把本仓库地址发给它，说「帮我部署 https://github.com/windxxf/ccr-model-bridge」。
+## 让 AI 帮你部署
+
+在 **Windows 或 macOS 的任意一台电脑**上，把这句话发给那边的 AI（DSH 或 Claude Code 都可以）：
+
+```
+帮我部署 https://github.com/windxxf/ccr-model-bridge，按 SKILL.md 把 WorkBuddy 和 NVIDIA 自动模型组接到 CCR
+```
+
+AI 会 clone 本仓库、读 `SKILL.md`、装依赖、起两个服务并配置 CCR。跨平台通用——`nvidia-bridge` 已用 `os.homedir()` 取代硬编码路径，Windows 走 `%USERPROFILE%\.dsh\`，macOS 走 `~/.dsh/`。
+
+只有两步必须人工做（AI 无法代劳）：
+1. 在 `http://127.0.0.1:3088/codebuddyFE` 用浏览器完成 CodeBuddy OAuth 登录（token 与设备绑定、约 28 天过期，不能跨机器拷贝）。
+2. 在该机器填 `NVIDIA_API_KEY`（环境变量或 `~/.dsh/.credentials.yaml` / `%USERPROFILE%\.dsh\.credentials.yaml`）。
+
+完成后在 Claude Code 里用 `/model workbuddy/hy4flash-free` 和 `/model nvidia-group/__auto__` 切换。
