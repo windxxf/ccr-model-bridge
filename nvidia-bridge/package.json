@@ -1,0 +1,13 @@
+{
+  "name": "dsh-nvidia-bridge",
+  "version": "1.0.0",
+  "description": "Expose DSH nvidia-group (auto failover) engine as OpenAI-compatible HTTP endpoint for CCR",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test-bridge.js"
+  },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}
