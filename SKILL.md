@@ -21,8 +21,9 @@ Claude Code  ──► CCR :3456
 ## 前置条件
 
 1. **Node.js ≥ 18**（NVIDIA bridge 建议 ≥ 20）。`node -v` 检查。
-2. **claude-code-router (CCR)** 已安装；Claude Code 的 `ANTHROPIC_BASE_URL` 指向 CCR（通常是 wrapper 自动设置）。
+2. **claude-code-router (CCR)** 已安装；Claude Code 的 `ANTHROPIC_BASE_URL` 指向 CCR（通常是 wrapper 自动设置）。**CCR 是唯一硬性软件前提**——两个上游都挂在它上面。
 3. 已有一个 **WorkBuddy / CodeBuddy 订阅账号**和一个 **NVIDIA NIM API Key**（免费即可）。
+4. **DSH 和 NVIDIA 插件都不是前提**：`nvidia-bridge/` 是纯 Node 程序，故障转移引擎已随仓库自带（`src/engine/group.js`），运行时不调用 DSH。部署用的 AI 可以是目标机器上的 Claude Code 自己，也可以是 DSH 的 agent，都能读本 skill。
 
 ## 哪些能搬、哪些必须在新机器重做
 
@@ -44,6 +45,7 @@ npm start          # Windows 可直接双击 启动代理.bat
 ```
 
 - 启动后打开 `http://127.0.0.1:3088/codebuddyFE`，点「开始认证」完成 **CodeBuddy OAuth 登录**（唯一需要人工点浏览器的步骤）。
+  - **即使目标机器已装 WorkBuddy 客户端并已登录，这一步也不能省**：proxy 走自己的 OAuth2 设备码流程（`/v2/plugin/auth/state` → `/v2/plugin/auth/token`），凭证存在自己 `credentials/` 目录，不读取客户端登录态、也无「从客户端导入 token」功能。浏览器通常已登录同一账号，点「开始认证」基本是一键同意/扫码。每台机器各自认证一次，token 不能跨机器拷贝。
 - 在面板「API Keys」卡片新建一个 key，记下 `sk-xxx`（后面 CCR 要用）。
 - 面板右上角可切换「国内站 / 国际站」；两个站都能用，key 通用。
 - 验证：`curl http://127.0.0.1:3088/codebuddy/v1/models -H "Authorization: Bearer sk-xxx"` 应返回模型列表。
@@ -54,7 +56,8 @@ npm start          # Windows 可直接双击 启动代理.bat
 1. 把本目录下的 `nvidia-bridge/` 整个复制到目标机器，例如 `%USERPROFILE%\nvidia-bridge`。代码已做跨平台处理，无硬编码 Mac 路径。
 2. 配置 NVIDIA Key（二选一）：
    - 环境变量 `NVIDIA_API_KEY=你的key`；或
-   - DSH 凭据文件 `%USERPROFILE%\.dsh\.credentials.yaml`，写入 `NVIDIA_API_KEY: 你的key`。
+   - DSH 凭据文件 `%USERPROFILE%\.dsh\.credentials.yaml`（mac/Linux `~/.dsh/.credentials.yaml`），写入 `NVIDIA_API_KEY: 你的key`。
+   - **若目标机器已装 DSH 的 NVIDIA 插件并在面板里填过 key，环境变量可以省**：插件用 `credentials.set('NVIDIA_API_KEY', key)` 存进的就是上面那个凭据文件，bridge 的 `nim-client.js:11-18` 用 `os.homedir()` 读的也是同一文件，会自动拿到。仅当该机器没装 DSH / 插件 / 没填过 key 时才必须设环境变量。环境变量优先级高于凭据文件（`nim-client.js:17`），可用它覆盖成另一个 key；也可用 `DSH_CREDENTIALS` 指向只含 `NVIDIA_API_KEY: xxx` 的 yaml。
 3. 启动：
 
 ```bash
